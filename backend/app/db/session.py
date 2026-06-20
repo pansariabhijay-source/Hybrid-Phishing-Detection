@@ -12,13 +12,16 @@ from .models import Base
 logger = get_logger(__name__)
 settings = get_settings()
 
-engine = create_async_engine(
-    settings.DATABASE_URL,
-    echo=settings.DB_ECHO,
-    pool_size=settings.DB_POOL_SIZE if "sqlite" not in settings.DATABASE_URL else 1,
-    max_overflow=settings.DB_MAX_OVERFLOW if "sqlite" not in settings.DATABASE_URL else 0,
-    connect_args={"check_same_thread": False} if "sqlite" in settings.DATABASE_URL else {},
-)
+_is_sqlite = "sqlite" in settings.DATABASE_URL
+_engine_kwargs: dict = {
+    "echo": settings.DB_ECHO,
+    "connect_args": {"check_same_thread": False} if _is_sqlite else {},
+}
+if not _is_sqlite:
+    _engine_kwargs["pool_size"] = settings.DB_POOL_SIZE
+    _engine_kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
+
+engine = create_async_engine(settings.DATABASE_URL, **_engine_kwargs)
 
 AsyncSessionFactory = async_sessionmaker(
     engine,

@@ -172,6 +172,8 @@ class VisualResult(BaseModel):
 
 
 class LLMResult(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
     score: float
     available: bool
     attack_type: str | None = None
@@ -191,6 +193,8 @@ class SHAPFeature(BaseModel):
 
 
 class EnsembleResult(BaseModel):
+    model_config = {"protected_namespaces": ()}
+
     score: float
     available: bool
     model_probabilities: dict[str, float] = Field(default_factory=dict)

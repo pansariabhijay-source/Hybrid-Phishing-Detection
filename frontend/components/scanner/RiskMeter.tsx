@@ -2,164 +2,115 @@
 
 import type { ScanResult, Verdict } from "@/lib/types";
 
-const VERDICT_CONFIG: Record<Verdict, { label: string; color: string; bg: string; glow: string }> = {
-  SAFE:            { label: "SAFE",            color: "#00e676", bg: "rgba(0,230,118,0.12)", glow: "rgba(0,230,118,0.3)" },
-  LOW_RISK:        { label: "LOW RISK",        color: "#00ccaa", bg: "rgba(0,204,170,0.12)", glow: "rgba(0,204,170,0.3)" },
-  SUSPICIOUS:      { label: "SUSPICIOUS",      color: "#ffcc00", bg: "rgba(255,204,0,0.12)", glow: "rgba(255,204,0,0.3)" },
-  LIKELY_PHISHING: { label: "LIKELY PHISHING", color: "#ff7700", bg: "rgba(255,119,0,0.12)", glow: "rgba(255,119,0,0.3)" },
-  PHISHING:        { label: "PHISHING",        color: "#ff2244", bg: "rgba(255,34,68,0.12)",  glow: "rgba(255,34,68,0.3)" },
-};
-
-function ScoreArc({ score }: { score: number }) {
-  const r = 70;
-  const circumference = Math.PI * r;
-  const progress = Math.min(Math.max(score / 100, 0), 1);
-  const dashOffset = circumference * (1 - progress);
-
-  const color =
-    score < 20 ? "#00e676" :
-    score < 40 ? "#00ccaa" :
-    score < 60 ? "#ffcc00" :
-    score < 75 ? "#ff7700" : "#ff2244";
-
-  return (
-    <svg className="w-40 h-20" viewBox="0 0 160 80">
-      {/* Track */}
-      <path
-        d="M 10 75 A 70 70 0 0 1 150 75"
-        fill="none"
-        stroke="rgba(255,255,255,0.08)"
-        strokeWidth="12"
-        strokeLinecap="round"
-      />
-      {/* Progress */}
-      <path
-        d="M 10 75 A 70 70 0 0 1 150 75"
-        fill="none"
-        stroke={color}
-        strokeWidth="12"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={dashOffset}
-        style={{ filter: `drop-shadow(0 0 6px ${color})` }}
-      />
-    </svg>
-  );
-}
-
 interface Props {
   result: ScanResult;
 }
 
-export function RiskMeter({ result }: Props) {
-  const cfg = VERDICT_CONFIG[result.verdict];
-  const stages = result.stages;
+const VERDICT_CONFIG: Record<Verdict, { label: string; color: string; glow: string; borderClass: string; bgClass: string }> = {
+  SAFE:             { label: "Safe",            color: "#00e676", glow: "0 0 40px rgba(0,230,118,0.25)",  borderClass: "border-green-500/25",  bgClass: "from-green-500/10" },
+  LOW_RISK:         { label: "Low Risk",        color: "#00d4aa", glow: "0 0 40px rgba(0,212,170,0.2)",   borderClass: "border-teal-500/25",   bgClass: "from-teal-500/8"  },
+  SUSPICIOUS:       { label: "Suspicious",      color: "#fbbf24", glow: "0 0 40px rgba(251,191,36,0.2)",  borderClass: "border-yellow-500/25", bgClass: "from-yellow-500/8"},
+  LIKELY_PHISHING:  { label: "Likely Phishing", color: "#f97316", glow: "0 0 40px rgba(249,115,22,0.3)",  borderClass: "border-orange-500/30", bgClass: "from-orange-500/10"},
+  PHISHING:         { label: "PHISHING",        color: "#f43f5e", glow: "0 0 50px rgba(244,63,94,0.4)",   borderClass: "border-red-500/40",    bgClass: "from-red-500/12" },
+};
 
+function ArcGauge({ score, color }: { score: number; color: string }) {
+  const R = 78, CX = 100, CY = 92;
+  const START = -200, SWEEP = 220;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const arc = (s: number, e: number) => {
+    const x1 = CX + R * Math.cos(toRad(s)), y1 = CY + R * Math.sin(toRad(s));
+    const x2 = CX + R * Math.cos(toRad(e)), y2 = CY + R * Math.sin(toRad(e));
+    return `M ${x1} ${y1} A ${R} ${R} 0 ${e - s > 180 ? 1 : 0} 1 ${x2} ${y2}`;
+  };
+  const fillEnd = START + (score / 100) * SWEEP;
   return (
-    <div
-      className="card border"
-      style={{ borderColor: cfg.glow, background: cfg.bg }}
-    >
-      <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
-        {/* Gauge */}
-        <div className="flex flex-col items-center min-w-[160px]">
-          <div className="relative">
-            <ScoreArc score={result.risk_score} />
-            <div className="absolute inset-0 flex flex-col items-center justify-end pb-1">
-              <span className="text-4xl font-black text-white leading-none">
-                {Math.round(result.risk_score)}
-              </span>
-              <span className="text-xs text-white/30">/100</span>
-            </div>
-          </div>
-          <div
-            className="mt-1 px-3 py-1 rounded-full text-xs font-bold tracking-wider"
-            style={{ color: cfg.color, background: `${cfg.color}22` }}
-          >
-            {cfg.label}
-          </div>
-        </div>
+    <svg width="200" height="108" viewBox="0 0 200 108">
+      <defs>
+        <filter id="arc-glow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <path d={arc(START, START + SWEEP)} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="10" strokeLinecap="round"/>
+      {score > 0 && (
+        <path d={arc(START, fillEnd)} fill="none" stroke={color} strokeWidth="10" strokeLinecap="round" filter="url(#arc-glow)"/>
+      )}
+      <text x={CX} y={CY - 4} textAnchor="middle" fontSize="34" fontWeight="700" fill="white" fontFamily="Inter,sans-serif">
+        {Math.round(score)}
+      </text>
+      <text x={CX} y={CY + 14} textAnchor="middle" fontSize="9.5" fill="rgba(255,255,255,0.28)" fontFamily="Inter,sans-serif" letterSpacing="2">
+        RISK SCORE
+      </text>
+    </svg>
+  );
+}
 
-        {/* Details */}
-        <div className="flex-1 min-w-0">
-          {/* URL */}
-          <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs text-white/40 shrink-0">URL</span>
-            <code className="text-sm text-white truncate">{result.url}</code>
-          </div>
-
-          {result.final_url && result.final_url !== result.url && (
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-xs text-yellow-400/60 shrink-0">→ final</span>
-              <code className="text-sm text-white/60 truncate">{result.final_url}</code>
-            </div>
-          )}
-
-          {/* Attack type */}
-          {result.attack_type && result.attack_type !== "none" && (
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-xs text-white/40 shrink-0">Attack</span>
-              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-red-500/20 text-red-400">
-                {result.attack_type?.replace(/_/g, " ")}
-              </span>
-              {result.targeted_brand && (
-                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-orange-500/20 text-orange-400">
-                  targeting {result.targeted_brand}
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Confidence */}
-          <div className="flex items-center gap-2 mb-4">
-            <span className="text-xs text-white/40 shrink-0">Confidence</span>
-            <div className="flex-1 h-1.5 bg-white/10 rounded-full max-w-[120px]">
-              <div
-                className="h-full rounded-full"
-                style={{
-                  width: `${result.confidence * 100}%`,
-                  background: cfg.color,
-                }}
-              />
-            </div>
-            <span className="text-xs text-white/40">{Math.round(result.confidence * 100)}%</span>
-          </div>
-
-          {/* Stage score pills */}
-          <div className="flex flex-wrap gap-2">
-            {stages.url_intel && (
-              <ScorePill label="URL Intel" score={stages.url_intel.score} />
-            )}
-            {stages.content?.available && (
-              <ScorePill label="Content" score={stages.content.score} />
-            )}
-            {stages.visual?.available && (
-              <ScorePill label="Visual" score={stages.visual.score} />
-            )}
-            {stages.llm?.available && (
-              <ScorePill label="LLM" score={stages.llm.score} />
-            )}
-            {stages.ensemble?.available && (
-              <ScorePill label="Ensemble" score={stages.ensemble.score} />
-            )}
-          </div>
-        </div>
-      </div>
+function StageChip({ label, score }: { label: string; score: number }) {
+  const cls =
+    score > 70 ? "text-red-400 border-red-500/20 bg-red-500/8"     :
+    score > 40 ? "text-yellow-400 border-yellow-500/20 bg-yellow-500/8" :
+                 "text-green-400 border-green-500/20 bg-green-500/8";
+  return (
+    <div className={`flex items-center gap-1 px-2 py-0.5 rounded-lg border text-xs ${cls}`}>
+      <span className="text-white/25">{label}</span>
+      <span className="font-mono font-semibold">{Math.round(score)}</span>
     </div>
   );
 }
 
-function ScorePill({ label, score }: { label: string; score: number }) {
-  const color =
-    score < 20 ? "text-green-400 bg-green-400/10" :
-    score < 40 ? "text-teal-400 bg-teal-400/10" :
-    score < 60 ? "text-yellow-400 bg-yellow-400/10" :
-    score < 75 ? "text-orange-400 bg-orange-400/10" : "text-red-400 bg-red-400/10";
-
+export function RiskMeter({ result }: Props) {
+  const cfg = VERDICT_CONFIG[result.verdict] ?? VERDICT_CONFIG.SUSPICIOUS;
   return (
-    <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium ${color}`}>
-      <span className="text-white/40">{label}</span>
-      <span>{Math.round(score)}</span>
+    <div
+      className={`card border ${cfg.borderClass} bg-gradient-to-br ${cfg.bgClass} to-transparent`}
+      style={{ boxShadow: cfg.glow }}
+    >
+      <div className="flex flex-col sm:flex-row items-center gap-6">
+        <div className="shrink-0">
+          <ArcGauge score={result.risk_score} color={cfg.color} />
+        </div>
+
+        <div className="flex-1 min-w-0 space-y-3 text-center sm:text-left">
+          <div>
+            <div className="text-2xl font-bold tracking-tight" style={{ color: cfg.color }}>
+              {cfg.label}
+            </div>
+            <p className="text-xs text-white/35 font-mono mt-1 truncate">
+              {result.url}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-white/25">Confidence</span>
+              <span className="font-semibold text-white">{Math.round((result.confidence ?? 0) * 100)}%</span>
+            </div>
+            {result.attack_type && result.attack_type !== "none" && (
+              <span className="px-2 py-0.5 rounded-full border border-red-500/30 bg-red-500/10 text-xs text-red-400">
+                {result.attack_type.replace(/_/g, " ")}
+              </span>
+            )}
+            {result.targeted_brand && (
+              <span className="px-2 py-0.5 rounded-full border border-orange-500/30 bg-orange-500/10 text-xs text-orange-400">
+                Targeting {result.targeted_brand}
+              </span>
+            )}
+          </div>
+
+          {/* Stage score chips */}
+          <div className="flex flex-wrap gap-1.5">
+            {result.stages.url_intel && <StageChip label="URL Intel" score={result.stages.url_intel.score} />}
+            {result.stages.content?.available && <StageChip label="Content" score={result.stages.content.score} />}
+            {result.stages.visual?.available && <StageChip label="Visual" score={result.stages.visual.score} />}
+            {result.stages.llm?.available && <StageChip label="LLM" score={result.stages.llm.score} />}
+            {result.stages.ensemble?.available && <StageChip label="ML" score={result.stages.ensemble.score} />}
+          </div>
+
+          <div className="text-xs text-white/20">
+            Scan ID <span className="font-mono">{result.scan_id.slice(0, 8)}</span>
+            {" · "}{result.scan_duration_ms}ms
+            {result.cached && " · ⚡ cached"}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

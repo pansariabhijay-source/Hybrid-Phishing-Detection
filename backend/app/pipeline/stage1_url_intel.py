@@ -133,17 +133,40 @@ def _shannon_entropy(s: str) -> float:
 
 
 def _detect_typosquat(domain: str) -> tuple[str | None, int]:
-    """Returns (closest_brand, edit_distance) or (None, inf)."""
-    norm = _normalise_homoglyphs(domain)
+    """Returns (closest_brand, edit_distance) or (None, inf).
+
+    Checks both the full domain and each hyphen-split part so that
+    'paypa1-login-secure' is matched against 'paypal'.
+    Compares the homoglyph-normalised form so that digit/glyph substitutions
+    (paypa1 → paypal, distance 0 after norm) are caught as typosquats.
+    """
+    candidates = [domain] + domain.split("-")
     best_brand, best_dist = None, 999
-    for brand in TOP_BRANDS:
-        d = _damerau_levenshtein(norm, brand)
-        if d < best_dist:
-            best_dist = d
-            best_brand = brand
-    # Exact match = this IS the brand (not typosquat)
+
+    for part in candidates:
+        if len(part) < 3:
+            continue
+        norm = _normalise_homoglyphs(part)
+        for brand in TOP_BRANDS:
+            if abs(len(norm) - len(brand)) > 3:
+                continue  # skip obviously mismatched lengths
+            d = _damerau_levenshtein(norm, brand)
+            if d < best_dist:
+                best_dist = d
+                best_brand = brand
+                _matched_part = part
+
+    if best_brand is None:
+        return None, 999
+
+    # Normalised form matches a brand exactly
     if best_dist == 0:
-        return None, 0
+        # Check if the original part was already the real brand (no substitutions)
+        for part in candidates:
+            if _normalise_homoglyphs(part) == best_brand and part.lower() == best_brand:
+                return None, 0  # legitimate
+        return best_brand, 1  # homoglyph/digit substitution typosquat
+
     return (best_brand, best_dist) if best_dist <= 3 else (None, best_dist)
 
 
@@ -248,6 +271,19 @@ def _score_url_structure(url: str, parsed: Any, ext: Any) -> tuple[float, list[S
             is_suspicious=True,
             description=f"'{brand_sub}' in subdomain (not domain) — classic impersonation technique"
         ))
+
+    # Brand embedded in hyphenated domain (secure-apple-id-verify.net)
+    if domain and "-" in domain and not brand_sub:
+        parts = domain.lower().split("-")
+        for brand in TOP_BRANDS:
+            if brand in parts and domain.lower() != brand:
+                risk += 30
+                signals.append(StageSignal(
+                    name="brand_in_domain_name", value=brand, weight=2.5,
+                    is_suspicious=True,
+                    description=f"Brand '{brand}' embedded in hyphenated domain — impersonation pattern"
+                ))
+                break
 
     # Digit ratio in domain
     if domain:
@@ -480,13 +516,20 @@ async def run(url: str, request_ip: str | None = None) -> URLIntelResult:
         final_score = sum(s * w for s, w in scores) / sum(w for _, w in scores) * sum(w for _, w in scores)
         final_score = min(max(final_score, 0), 100)
 
-        # Hard override: confirmed malicious by any authoritative source
+        # Hard overrides: confirmed malicious or strong structural signals
         if threat_intel.has_definitive_malicious:
             final_score = max(final_score, 90.0)
         if homoglyph:
             final_score = max(final_score, 75.0)
-        if typosquat_brand and typosquat_dist == 1:
+        if typosquat_brand and typosquat_dist <= 1:
             final_score = max(final_score, 65.0)
+        # Brand embedded in hyphenated domain (secure-apple-id-verify.net)
+        _has_brand_in_domain = any(s.name == "brand_in_domain_name" for s in all_signals)
+        if _has_brand_in_domain:
+            final_score = max(final_score, 60.0)
+        # Brand impersonation in subdomain is always high-risk
+        if any(s.name == "brand_in_subdomain" for s in all_signals):
+            final_score = max(final_score, 70.0)
 
         duration_ms = int((perf_counter() - t_start) * 1000)
         logger.info(
