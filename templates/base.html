@@ -1,42 +1,68 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <title>PhishGuard - Hybrid Detection</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="PhishGuard — AI-powered phishing URL detection using hybrid ML ensemble" />
+  <title>{% block title %}PhishGuard — AI Phishing Detection{% endblock %}</title>
 
-    <!-- Bootstrap -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 
-    <!-- ChartJS (Required for all charts) -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 
-    <!-- Gauge Plugin -->
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-gauge"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+
+  {% block head %}{% endblock %}
 </head>
+<body>
 
-<body class="bg-light">
+<!-- ============================== NAVBAR ============================== -->
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="/" class="nav-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-shield-halved"></i>
+      </div>
+      <span class="brand-name">PhishGuard</span>
+      <span class="brand-badge">AI</span>
+    </a>
 
-<nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4">
-    <a class="navbar-brand fw-bold text-primary">🛡 PhishScan</a>
-    <div class="ms-auto">
-        <a href="/" class="btn btn-sm btn-outline-primary me-2">Home</a>
-        <a href="/scanner" class="btn btn-sm btn-primary">Scanner</a>
+    <div class="nav-links">
+      <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}">
+        <i class="fa-solid fa-house"></i> Home
+      </a>
+      <a href="/scanner" class="nav-link {% if request.path == '/scanner' %}active{% endif %}">
+        <i class="fa-solid fa-radar"></i> Scanner
+      </a>
     </div>
+  </div>
 </nav>
 
-<div class="container mt-4">
-    {% block content %}{% endblock %}
-</div>
+<!-- ============================== MAIN ============================== -->
+<main class="main-content">
+  {% block content %}{% endblock %}
+</main>
 
-<!-- Bootstrap JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- ============================== FOOTER ============================== -->
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="footer-brand">
+      <i class="fa-solid fa-shield-halved"></i> PhishGuard
+    </span>
+    <span class="footer-sep">·</span>
+    <span>Hybrid ML Ensemble · BPSO Feature Selection · LSTM + Random Forest</span>
+  </div>
+</footer>
 
-<!-- Main JS (Always Last) -->
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-
+{% block scripts %}{% endblock %}
 </body>
 </html>

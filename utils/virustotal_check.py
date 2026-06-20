@@ -1,32 +1,28 @@
-import requests
 import base64
+import requests
+from config import VIRUSTOTAL_API_KEY, EXTERNAL_API_TIMEOUT
 
-API_KEY = "58683b20919294b62e9d88c2dfe60d0fec3ced79d2f146bcb1d4d0d066f2264d"
 
-def check_virustotal(url):
+def check_virustotal(url: str) -> dict:
     try:
         url_id = base64.urlsafe_b64encode(url.encode()).decode().strip("=")
-
-        headers = {
-            "x-apikey": API_KEY
-        }
-
-        response = requests.get(
+        resp = requests.get(
             f"https://www.virustotal.com/api/v3/urls/{url_id}",
-            headers=headers
+            headers={"x-apikey": VIRUSTOTAL_API_KEY},
+            timeout=EXTERNAL_API_TIMEOUT,
         )
-
-        if response.status_code == 200:
-            data = response.json()
-            malicious = data["data"]["attributes"]["last_analysis_stats"]["malicious"]
-            suspicious = data["data"]["attributes"]["last_analysis_stats"]["suspicious"]
-
+        if resp.status_code == 200:
+            stats = resp.json()["data"]["attributes"]["last_analysis_stats"]
             return {
-                "malicious": malicious,
-                "suspicious": suspicious
+                "malicious": stats.get("malicious", 0),
+                "suspicious": stats.get("suspicious", 0),
+                "harmless": stats.get("harmless", 0),
+                "undetected": stats.get("undetected", 0),
             }
-        else:
-            return {"error": "Not Found"}
-
-    except Exception as e:
-        return {"error": str(e)}
+        if resp.status_code == 404:
+            return {"malicious": 0, "suspicious": 0, "harmless": 0, "undetected": 0, "note": "Not analysed"}
+        return {"error": f"HTTP {resp.status_code}"}
+    except requests.Timeout:
+        return {"error": "Timeout"}
+    except Exception as exc:
+        return {"error": str(exc)}

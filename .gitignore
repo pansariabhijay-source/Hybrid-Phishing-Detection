@@ -1,0 +1,75 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.egg
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+.tox/
+.coverage
+.coverage.*
+coverage.xml
+*.cover
+htmlcov/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Model files (large binaries — use Git LFS or cloud storage)
+*.pkl
+*.h5
+*.keras
+*.pt
+*.pth
+models/saved_models/
+models/deep_learning/*.pkl
+models/deep_learning/*.h5
+optimized_model.pkl
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+!infrastructure/.env.example
+
+# Node / frontend
+node_modules/
+.next/
+out/
+.vercel/
+frontend/.next/
+frontend/out/
+frontend/node_modules/
+
+# Test artifacts
+test.db
+*.db
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Data (large CSVs)
+data/*.csv
+data/*.zip
+datasets/
+
+# Screenshots from visual analysis
+screenshots/

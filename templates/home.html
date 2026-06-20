@@ -1,67 +1,210 @@
 {% extends "base.html" %}
+{% block title %}PhishGuard — AI-Powered Phishing Detection{% endblock %}
+
 {% block content %}
 
-<!-- HERO SECTION -->
-<div class="hero-section text-center p-5 mb-5 shadow-sm">
-    <h1 class="hero-title">🛡 Scan a URL</h1>
+<!-- ========================= HERO ========================= -->
+<section class="hero">
+  <div class="hero-bg-grid"></div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <span class="hero-badge-dot"></span>
+      Hybrid AI Detection Engine · v2.0
+    </div>
+    <h1 class="hero-title">
+      Detect Phishing URLs<br />
+      <span class="hero-title-accent">with Military-Grade AI</span>
+    </h1>
     <p class="hero-subtitle">
-        Analyze any URL for phishing threats using Hybrid Ensemble Framework
+      Powered by BPSO feature selection, Random Forest ensemble, and LSTM deep learning —
+      augmented with real-time VirusTotal &amp; Google Safe Browsing intelligence.
     </p>
-    <a href="/scanner" class="btn hero-btn mt-3">
-        Start Scanning →
+    <div class="hero-actions">
+      <a href="/scanner" class="btn btn-primary btn-lg">
+        <i class="fa-solid fa-radar"></i>
+        Scan a URL
+      </a>
+      <a href="#how-it-works" class="btn btn-ghost btn-lg">
+        <i class="fa-solid fa-circle-info"></i>
+        How it works
+      </a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="hero-stat-num" id="stat-total">—</span>
+        <span class="hero-stat-label">URLs scanned</span>
+      </div>
+      <div class="hero-stat-sep"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num" id="stat-phishing">—</span>
+        <span class="hero-stat-label">Phishing caught</span>
+      </div>
+      <div class="hero-stat-sep"></div>
+      <div class="hero-stat">
+        <span class="hero-stat-num" id="stat-models">3</span>
+        <span class="hero-stat-label">AI models</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating URL scan preview -->
+  <div class="hero-demo">
+    <div class="demo-card">
+      <div class="demo-card-bar">
+        <span class="demo-dot red"></span>
+        <span class="demo-dot yellow"></span>
+        <span class="demo-dot green"></span>
+        <span class="demo-url-label">URL Analysis</span>
+      </div>
+      <div class="demo-url-row">
+        <i class="fa-solid fa-link demo-link-icon"></i>
+        <span class="demo-url-text">http://paypa1-secure-login.xyz/verify</span>
+      </div>
+      <div class="demo-score-row">
+        <div class="demo-gauge-ring phishing">
+          <span class="demo-gauge-num">91</span>
+        </div>
+        <div class="demo-verdict">
+          <span class="verdict-badge phishing">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            PHISHING DETECTED
+          </span>
+          <div class="demo-signals">
+            <span class="signal-tag"><i class="fa-solid fa-xmark"></i> VT: 18 engines</span>
+            <span class="signal-tag"><i class="fa-solid fa-xmark"></i> GSB: SOCIAL_ENGINEERING</span>
+            <span class="signal-tag"><i class="fa-solid fa-xmark"></i> SSL: Invalid</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= HOW IT WORKS ========================= -->
+<section class="section" id="how-it-works">
+  <div class="section-header">
+    <h2 class="section-title">How It Works</h2>
+    <p class="section-sub">Three-layer hybrid detection pipeline</p>
+  </div>
+
+  <div class="pipeline">
+    <div class="pipeline-step">
+      <div class="pipeline-icon blue">
+        <i class="fa-solid fa-code"></i>
+      </div>
+      <h3>1. Feature Extraction</h3>
+      <p>26 BPSO-optimised features extracted from URL structure, DNS, SSL, and page content in real time.</p>
+    </div>
+    <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+    <div class="pipeline-step">
+      <div class="pipeline-icon purple">
+        <i class="fa-solid fa-brain"></i>
+      </div>
+      <h3>2. ML Ensemble</h3>
+      <p>Random Forest (BPSO-tuned) + LSTM deep learning analyse patterns independently and combine scores.</p>
+    </div>
+    <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+    <div class="pipeline-step">
+      <div class="pipeline-icon teal">
+        <i class="fa-solid fa-shield-check"></i>
+      </div>
+      <h3>3. Threat Intel</h3>
+      <p>Real-time VirusTotal &amp; Google Safe Browsing lookup, SSL inspection, and WHOIS domain-age check.</p>
+    </div>
+    <div class="pipeline-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+    <div class="pipeline-step">
+      <div class="pipeline-icon red">
+        <i class="fa-solid fa-gauge-high"></i>
+      </div>
+      <h3>4. Hybrid Score</h3>
+      <p>Weighted fusion: 55% ML · 30% Threat Intel · 15% LSTM produces a final 0–100 risk score.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= MODEL COMPONENTS ========================= -->
+<section class="section">
+  <div class="section-header">
+    <h2 class="section-title">Detection Framework</h2>
+    <p class="section-sub">Six components working in concert</p>
+  </div>
+
+  <div class="components-grid">
+    <div class="component-card">
+      <div class="comp-icon lstm">
+        <i class="fa-solid fa-network-wired"></i>
+      </div>
+      <h4>LSTM</h4>
+      <p>Character-level sequence analysis of URL patterns using Long Short-Term Memory networks.</p>
+      <span class="comp-tag">Deep Learning</span>
+    </div>
+    <div class="component-card">
+      <div class="comp-icon rf">
+        <i class="fa-solid fa-tree"></i>
+      </div>
+      <h4>Random Forest</h4>
+      <p>Ensemble of 100+ decision trees trained on 26 BPSO-selected structural features.</p>
+      <span class="comp-tag">Ensemble ML</span>
+    </div>
+    <div class="component-card">
+      <div class="comp-icon pso">
+        <i class="fa-solid fa-dna"></i>
+      </div>
+      <h4>BPSO Selection</h4>
+      <p>Binary Particle Swarm Optimisation reduces 80+ features to the 26 most predictive.</p>
+      <span class="comp-tag">Bio-inspired</span>
+    </div>
+    <div class="component-card">
+      <div class="comp-icon vt">
+        <i class="fa-solid fa-virus-slash"></i>
+      </div>
+      <h4>VirusTotal</h4>
+      <p>70+ security engine consensus from the world's largest malware analysis platform.</p>
+      <span class="comp-tag">Threat Intel</span>
+    </div>
+    <div class="component-card">
+      <div class="comp-icon gsb">
+        <i class="fa-brands fa-google"></i>
+      </div>
+      <h4>Google Safe Browsing</h4>
+      <p>Real-time check against Google's database of malware and social engineering URLs.</p>
+      <span class="comp-tag">Threat Intel</span>
+    </div>
+    <div class="component-card">
+      <div class="comp-icon ssl">
+        <i class="fa-solid fa-lock"></i>
+      </div>
+      <h4>SSL + WHOIS</h4>
+      <p>Certificate validation and domain age analysis — new domains are statistically higher risk.</p>
+      <span class="comp-tag">Passive Recon</span>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= CTA ========================= -->
+<section class="cta-section">
+  <div class="cta-content">
+    <h2>Start scanning URLs now</h2>
+    <p>Free, instant, no account required.</p>
+    <a href="/scanner" class="btn btn-primary btn-lg">
+      <i class="fa-solid fa-radar"></i>
+      Open Scanner
     </a>
-</div>
+  </div>
+</section>
 
+{% endblock %}
 
-
-
-<!-- FRAMEWORK SECTION -->
-<h4 class="mt-3 text-center fw-bold">Framework Components</h4>
-
-<div class="row g-4 mt-3 text-center">
-
-    <div class="col-md-4">
-        <div class="component-box lstm">
-            <h5>LSTM</h5>
-            <small>URL Sequence Analysis</small>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="component-box cnn">
-            <h5>CNN</h5>
-            <small>Pattern Detection</small>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="component-box rf">
-            <h5>RF</h5>
-            <small>Random Forest</small>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="component-box pso">
-            <h5>BPSO</h5>
-            <small>Bio-inspired Selection</small>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="component-box svm">
-            <h5>SVM</h5>
-            <small>Support Vector Machine</small>
-        </div>
-    </div>
-
-    <div class="col-md-4">
-        <div class="component-box ensemble">
-            <h5>Ensemble</h5>
-            <small>Hybrid Framework</small>
-        </div>
-        </div>
-
-</div>
-
+{% block scripts %}
+<script>
+  // Load stats into hero
+  fetch("/api/stats")
+    .then(r => r.json())
+    .then(d => {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set("stat-total",    d.total_scans ?? 0);
+      set("stat-phishing", d.phishing ?? 0);
+    })
+    .catch(() => {});
+</script>
 {% endblock %}

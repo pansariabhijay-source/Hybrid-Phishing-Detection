@@ -1,56 +1,242 @@
 {% extends "base.html" %}
+{% block title %}Scanner — PhishGuard{% endblock %}
+
 {% block content %}
 
-<h4 class="mb-3">URL Scanner</h4>
+<div class="scanner-layout">
 
-<div class="card shadow-sm p-4">
+  <!-- ======================= LEFT PANEL — SCAN ======================= -->
+  <div class="scan-panel">
 
-    <input type="text" id="urlInput"
-       class="form-control scan-input mb-3"
-       placeholder="🔍 Enter URL (e.g., https://example.com)">
+    <!-- Input card -->
+    <div class="card scan-card">
+      <div class="card-header">
+        <i class="fa-solid fa-radar card-header-icon blue"></i>
+        <div>
+          <h2 class="card-title">URL Scanner</h2>
+          <p class="card-sub">Paste any URL to run a full threat analysis</p>
+        </div>
+      </div>
 
-    <button onclick="scanURL()" class="btn w-100 scan-btn">
-     Scan URL
-    </button>
-
-
-    <div id="results" class="mt-4" style="display:none;">
-
-        <hr>
-
-        <h5>Prediction Result</h5>
-        <p><strong>Status:</strong> <span id="prediction"></span></p>
-        <p><strong>Risk Score (ML):</strong> <span id="riskScore"></span>%</p>
-        <p><strong>LSTM Score:</strong> <span id="lstmScore"></span>%</p>
-        <p><strong>Hybrid Threat Score:</strong> 
-            <span id="hybridScore" class="fw-bold"></span>%</p>
-
-        <!-- Threat Meter -->
-        <h6 class="mt-4">Threat Meter</h6>
-        <canvas id="riskGauge"></canvas>
-
-        <!-- Progress Bar -->
-        <div class="progress mt-3">
-            <div id="riskBar" class="progress-bar"
-                 role="progressbar"
-                 style="width: 0%">0%</div>
+      <div class="input-group-wrapper">
+        <div class="url-input-wrap" id="urlInputWrap">
+          <i class="fa-solid fa-link url-input-icon"></i>
+          <input
+            type="text"
+            id="urlInput"
+            class="url-input"
+            placeholder="https://example.com or paste any URL…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="input-clear-btn" id="clearBtn" title="Clear" style="display:none">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
         </div>
 
-        <!-- BPSO -->
-        
-        
-        <h6 class="mt-4">🧬 BPSO Optimized Features Used</h6>
-        <div id="bpsoFeatures" class="border p-2 rounded bg-light small"></div>
+        <button class="btn btn-primary btn-scan" id="scanBtn" onclick="scanURL()">
+          <span id="scanBtnText"><i class="fa-solid fa-play"></i> Scan URL</span>
+          <span id="scanBtnLoader" style="display:none">
+            <span class="spinner"></span> Scanning…
+          </span>
+        </button>
+      </div>
 
-        <!-- Threat Intelligence -->
-        <h6 class="mt-4">Threat Intelligence</h6>
-        <p><strong>SSL Status:</strong> <span id="sslStatus"></span></p>
-        <p><strong>Domain Age:</strong> <span id="domainAge"></span></p>
-        <p><strong>VirusTotal:</strong> <span id="virusTotal"></span></p>
-        <p><strong>Google Safe Browsing:</strong> <span id="googleSafe"></span></p>
-
+      <div class="sample-urls">
+        <span class="sample-label">Try:</span>
+        <button class="sample-btn safe"   onclick="loadSample('https://www.google.com')">google.com</button>
+        <button class="sample-btn phish"  onclick="loadSample('http://paypa1-login-secure.xyz')">paypa1-login-secure.xyz</button>
+        <button class="sample-btn phish"  onclick="loadSample('http://amazon-secure-verify.tk/login')">amazon-secure-verify.tk</button>
+      </div>
     </div>
 
-</div>
+    <!-- Progress steps (shown during scan) -->
+    <div class="scan-steps" id="scanSteps" style="display:none">
+      <div class="scan-step" id="step1">
+        <div class="step-icon"><i class="fa-solid fa-code"></i></div>
+        <div class="step-info">
+          <span class="step-label">Extracting URL features</span>
+          <span class="step-detail">Analysing 26 BPSO-selected signals…</span>
+        </div>
+        <div class="step-status" id="step1-status"><span class="spinner-sm"></span></div>
+      </div>
+      <div class="scan-step" id="step2">
+        <div class="step-icon"><i class="fa-solid fa-brain"></i></div>
+        <div class="step-info">
+          <span class="step-label">Running ML models</span>
+          <span class="step-detail">Random Forest + LSTM inference…</span>
+        </div>
+        <div class="step-status" id="step2-status"><span class="step-pending">—</span></div>
+      </div>
+      <div class="scan-step" id="step3">
+        <div class="step-icon"><i class="fa-solid fa-shield-check"></i></div>
+        <div class="step-info">
+          <span class="step-label">Querying threat intelligence</span>
+          <span class="step-detail">VirusTotal · Google Safe Browsing · WHOIS · SSL…</span>
+        </div>
+        <div class="step-status" id="step3-status"><span class="step-pending">—</span></div>
+      </div>
+      <div class="scan-step" id="step4">
+        <div class="step-icon"><i class="fa-solid fa-gauge-high"></i></div>
+        <div class="step-info">
+          <span class="step-label">Computing hybrid risk score</span>
+          <span class="step-detail">Fusing ML + external signals…</span>
+        </div>
+        <div class="step-status" id="step4-status"><span class="step-pending">—</span></div>
+      </div>
+    </div>
+
+    <!-- ===================== RESULTS ===================== -->
+    <div id="results" style="display:none">
+
+      <!-- Verdict banner -->
+      <div class="verdict-banner" id="verdictBanner">
+        <div class="verdict-left">
+          <div class="verdict-icon-wrap" id="verdictIcon"></div>
+          <div>
+            <div class="verdict-label" id="verdictLabel">—</div>
+            <div class="verdict-url" id="verdictUrl"></div>
+          </div>
+        </div>
+        <div class="verdict-score-wrap">
+          <div class="verdict-score" id="verdictScore">—</div>
+          <div class="verdict-score-label">Risk Score</div>
+        </div>
+      </div>
+
+      <!-- Score breakdown -->
+      <div class="scores-row">
+        <div class="score-card blue">
+          <div class="score-val" id="mlScore">—</div>
+          <div class="score-name">ML Score</div>
+          <div class="score-sub">Random Forest</div>
+        </div>
+        <div class="score-card purple">
+          <div class="score-val" id="lstmScore">—</div>
+          <div class="score-name">LSTM Score</div>
+          <div class="score-sub">Deep Learning</div>
+        </div>
+        <div class="score-card orange">
+          <div class="score-val" id="hybridScore">—</div>
+          <div class="score-name">Hybrid Score</div>
+          <div class="score-sub">Final verdict</div>
+        </div>
+      </div>
+
+      <!-- Risk gauge + Feature importance side by side -->
+      <div class="charts-row">
+        <div class="card chart-card">
+          <h3 class="chart-title">Threat Meter</h3>
+          <div class="gauge-wrap">
+            <canvas id="riskGauge" width="200" height="200"></canvas>
+            <div class="gauge-center-label">
+              <span id="gaugeCenterScore">0</span>
+              <span class="gauge-unit">/ 100</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card chart-card">
+          <h3 class="chart-title">Feature Importance (Top 10)</h3>
+          <canvas id="featureChart" height="240"></canvas>
+        </div>
+      </div>
+
+      <!-- Threat intelligence cards -->
+      <h3 class="section-title-sm">Threat Intelligence</h3>
+      <div class="intel-grid">
+        <div class="intel-card" id="sslCard">
+          <div class="intel-icon"><i class="fa-solid fa-lock"></i></div>
+          <div class="intel-body">
+            <div class="intel-name">SSL Certificate</div>
+            <div class="intel-val" id="sslStatus">—</div>
+            <div class="intel-sub" id="sslIssuer"></div>
+          </div>
+          <div class="intel-badge" id="sslBadge">—</div>
+        </div>
+
+        <div class="intel-card" id="whoisCard">
+          <div class="intel-icon"><i class="fa-solid fa-calendar"></i></div>
+          <div class="intel-body">
+            <div class="intel-name">Domain Age</div>
+            <div class="intel-val" id="domainAge">—</div>
+            <div class="intel-sub" id="domainRegistrar"></div>
+          </div>
+          <div class="intel-badge" id="whoisBadge">—</div>
+        </div>
+
+        <div class="intel-card" id="vtCard">
+          <div class="intel-icon"><i class="fa-solid fa-virus-slash"></i></div>
+          <div class="intel-body">
+            <div class="intel-name">VirusTotal</div>
+            <div class="intel-val" id="vtStatus">—</div>
+            <div class="intel-sub" id="vtDetails"></div>
+          </div>
+          <div class="intel-badge" id="vtBadge">—</div>
+        </div>
+
+        <div class="intel-card" id="gsbCard">
+          <div class="intel-icon"><i class="fa-brands fa-google"></i></div>
+          <div class="intel-body">
+            <div class="intel-name">Google Safe Browsing</div>
+            <div class="intel-val" id="gsbStatus">—</div>
+            <div class="intel-sub" id="gsbDetails"></div>
+          </div>
+          <div class="intel-badge" id="gsbBadge">—</div>
+        </div>
+      </div>
+
+      <!-- Threat signals -->
+      <div id="threatSignalsWrap" style="display:none">
+        <h3 class="section-title-sm">Threat Signals Detected</h3>
+        <div class="threat-signals" id="threatSignals"></div>
+      </div>
+
+      <!-- BPSO features -->
+      <details class="bpso-details">
+        <summary>
+          <i class="fa-solid fa-dna"></i>
+          BPSO-Selected Features Used
+          <span class="bpso-count" id="bpsoCount"></span>
+        </summary>
+        <div class="bpso-grid" id="bpsoFeatures"></div>
+      </details>
+
+      <!-- Scan meta -->
+      <div class="scan-meta">
+        <span><i class="fa-regular fa-clock"></i> Scanned in <strong id="scanTime">—</strong>ms</span>
+        <span><i class="fa-regular fa-calendar"></i> <span id="scanTimestamp">—</span></span>
+        <button class="btn btn-ghost btn-sm" onclick="copyResult()">
+          <i class="fa-solid fa-copy"></i> Copy report
+        </button>
+      </div>
+
+    </div><!-- /results -->
+
+  </div><!-- /scan-panel -->
+
+  <!-- ======================= RIGHT PANEL — HISTORY ======================= -->
+  <div class="history-panel">
+    <div class="card">
+      <div class="card-header">
+        <i class="fa-solid fa-clock-rotate-left card-header-icon teal"></i>
+        <div>
+          <h3 class="card-title" style="font-size:1rem">Recent Scans</h3>
+          <p class="card-sub" style="font-size:0.75rem">Last 20 results this session</p>
+        </div>
+      </div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <span>No scans yet</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /scanner-layout -->
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
 
 {% endblock %}
